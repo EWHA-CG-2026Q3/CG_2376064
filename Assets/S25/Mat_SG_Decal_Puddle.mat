@@ -41,7 +41,7 @@ Material:
     - _DecalMeshDepthBias: 0
     - _DecalMeshViewBias: 0
     - _DrawOrder: 0
-    - _Metaliic: 0.2
+    - _Metaliic: 0.45
     - _Smoothness: 1
     m_Colors:
     - _BaseColor: {r: 0, g: 0.2885058, b: 0.46226418, a: 1}
