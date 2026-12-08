@@ -86,12 +86,15 @@ static class S28_PostBuilder
             go.AddComponent<BoxCollider>();
             go.AddComponent<Volume>();
         }
-        // 정자 전체를 감싸는 상자 (Reflection Probe 상자와 같은 영역)
+        // 정자 전체를 감싸는 상자: 정자(지붕 포함) 렌더러들의 경계를 재서 맞춤
         go.layer = 2;   // Ignore Raycast: 바닥 클릭(데칼) 광선이 이 상자에 막히지 않게
-        go.transform.position = new Vector3(-0.4f, 1.9f, 0.5f);
+        var pb = PavilionBounds();
+        go.transform.position = pb.center;
         var box = go.GetComponent<BoxCollider>();
         box.isTrigger = true;
-        box.size = new Vector3(6f, 3.5f, 6f);
+        box.center = Vector3.zero;
+        box.size = pb.size;
+        Debug.Log($"[S28] Pavilion bounds center {pb.center} size {pb.size}");
 
         var v = go.GetComponent<Volume>();
         v.isGlobal = false;
@@ -140,6 +143,45 @@ static class S28_PostBuilder
 
         Dirty();
         Debug.Log("[S28] More Effects done");
+    }
+
+    // 영상용: Player를 정자 남쪽 바깥(상자 + Blend Distance 3 밖)에 세우고 정자를 바라보게
+    [MenuItem("Tools/S28/4 Start Outside Pavilion")]
+    static void StartOutside()
+    {
+        if (!CheckScene()) return;
+        var player = GameObject.Find("Player");
+        if (player == null) { Debug.LogWarning("[S28] Player 없음"); return; }
+        var pb = PavilionBounds();
+        Undo.RecordObject(player.transform, "S28 Player start");
+        player.transform.position = new Vector3(pb.center.x, player.transform.position.y, pb.min.z - 4f);
+        player.transform.rotation = Quaternion.identity;   // +z(정자 쪽)를 바라봄
+        Dirty();
+        Debug.Log($"[S28] Player start {player.transform.position} (pavilion z {pb.min.z:F2}~{pb.max.z:F2})");
+    }
+
+    // 장면이 너무 어두울 때 (슬라이드: Post Exposure 0.5). 정자 안은 Global보다 0.3 밝게 유지
+    [MenuItem("Tools/S28/5 Brighter (Post Exposure)")]
+    static void Brighter()
+    {
+        if (!CheckScene()) return;
+        var g = Profile(ProfilePath);
+        Get<ColorAdjustments>(g).postExposure.Override(0.5f);
+        Save(g);
+        var l = Profile(LocalProfilePath);
+        Get<ColorAdjustments>(l).postExposure.Override(0.8f);
+        Save(l);
+        Debug.Log("[S28] Post Exposure global 0.5 / local 0.8");
+    }
+
+    static Bounds PavilionBounds()
+    {
+        var pav = GameObject.Find("Pavilion");
+        var rs = pav != null ? pav.GetComponentsInChildren<Renderer>() : new Renderer[0];
+        if (rs.Length == 0) { Debug.LogWarning("[S28] Pavilion 렌더러 없음"); return new Bounds(new Vector3(-0.4f, 1.9f, 0.5f), new Vector3(6f, 3.5f, 6f)); }
+        var b = rs[0].bounds;
+        foreach (var r in rs) b.Encapsulate(r.bounds);
+        return b;
     }
 
     // ---------- 도우미 ----------
