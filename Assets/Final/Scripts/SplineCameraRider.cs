@@ -39,6 +39,8 @@ public class SplineCameraRider : MonoBehaviour
     [Range(0f, 1f)] public float sideStart;
     [Range(0f, 1f)] public float sideEnd;
     public float sideFactor = 0.4f;
+    [Range(0f, 1f)] public float fastFrom = 1f;      // 이 지점(소행성대)부터 끝까지는 fastFactor배로 빠르게
+    public float fastFactor = 1f;
     public WarpGate warp;                            // 본섬 게이트
     [Range(0f, 1f)] public float warpAt;             // 워프가 시작되는 지점
     [Range(0f, 1f)] public float jumpAt;             // 링 평면: 여기 닿는 순간 건너뜀
@@ -74,6 +76,7 @@ public class SplineCameraRider : MonoBehaviour
         float before = t;
         pauseLeft -= Time.deltaTime;
         float wantSpeed = pauseLeft > 0f ? 0f : (t >= glanceStart && t < glanceEnd ? glanceFactor : (t >= slowFrom && t < slowTo ? slowFactor : (t >= sideStart && t < sideEnd ? sideFactor : 1f)));
+        if (t >= fastFrom) wantSpeed *= fastFactor;
         speed = Mathf.MoveTowards(speed, wantSpeed, Time.deltaTime / 0.8f);
         t += Time.deltaTime / duration * speed;
         if (pauseAt > 0f && before < pauseAt && t >= pauseAt) pauseLeft = pauseSeconds;
